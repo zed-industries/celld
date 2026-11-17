@@ -1,3 +1,4 @@
+// Modified by Zed Industries: pin the node-session id in the data dir (ported from ryuzcorp/cello, upstream #249).
 // Copyright 2026 Deno Land Inc. Apache-2.0 license.
 
 // The binary contains connection, startup, shutdown, and V8 shell code. The
@@ -3741,7 +3742,14 @@ async fn async_main(telemetry_config: Option<celld::telemetry::Config>) -> anyho
         });
     });
     let (fence_tx, mut fence_rx) = mpsc::unbounded_channel();
-    let node = std::env::var("CELLD_NODE").unwrap_or_else(|_| random_node_session_id());
+    // The data directory comes first: the node-session id is pinned beside
+    // the follower fragments it recovers, so a restart answers for its
+    // predecessor instead of minting a stranger (upstream #249).
+    let data_dir = std::env::var_os("CELLD_TEST_DATA_DIR")
+        .or_else(|| std::env::var_os("CELLD_WATCH"))
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::env::temp_dir().join(format!("celld-{}", std::process::id())));
+    let node = celld::machine::resolve_node_session_id(std::env::var("CELLD_NODE").ok(), &data_dir);
     let clean_reload_node = node.clone();
     celld::control_plane::install_reexec_node_session_id(&node)?;
     let probe_public_key = celld::peer_probe::install_signer()?;
@@ -3774,10 +3782,6 @@ async fn async_main(telemetry_config: Option<celld::telemetry::Config>) -> anyho
     };
     let max_releases = celld::env_vars::positive::<usize>("CELLD_RELEASES")?
         .unwrap_or(DEFAULT_MAX_CONCURRENT_RELEASES);
-    let data_dir = std::env::var_os("CELLD_TEST_DATA_DIR")
-        .or_else(|| std::env::var_os("CELLD_WATCH"))
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join(format!("celld-{}", std::process::id())));
     let mut deploy_agent = None;
     // The channel `POST /reload` and a managed notification nudge the pointer
     // watcher through. Without a deployment bucket the receiver is dropped
@@ -5590,8 +5594,8 @@ async fn async_main(telemetry_config: Option<celld::telemetry::Config>) -> anyho
 }
 
 use celld::machine::{
-    lease_ttl_ms_from_environment, local_cache_max_bytes_from_environment, random_node_session_id,
-    random_peer_key, DEFAULT_MAX_OUTBOUND_WEBSOCKETS, PEER_CONNECT_TIMEOUT,
+    lease_ttl_ms_from_environment, local_cache_max_bytes_from_environment, random_peer_key,
+    DEFAULT_MAX_OUTBOUND_WEBSOCKETS, PEER_CONNECT_TIMEOUT,
 };
 
 /// Signals cancellation when the connection handling this request goes away.

@@ -1,3 +1,4 @@
+// Modified by Zed Industries: pin the node-session id in the data dir (ported from ryuzcorp/cello, upstream #249).
 // Copyright 2026 Deno Land Inc. Apache-2.0 license.
 
 //! The command line: what the process was asked to do, and the help text
@@ -333,7 +334,12 @@ ENVIRONMENT:
                                   or restrict CELLD_INTERNAL_ADDR
   CELLD_TRUST_FORWARDED_HEADERS   `1` trusts X-Forwarded-Host and
                                   X-Forwarded-Proto
-  CELLD_NODE                      Node-session ID (default: generated)
+  CELLD_NODE                      Node-session ID (default: generated and
+                                  pinned to node-id in the data dir, reused
+                                  across restarts on the same data dir; the
+                                  PID-scoped default temp dir mints a new id
+                                  every boot, so set CELLD_WATCH to a
+                                  persistent directory to keep the id)
   CELLD_WATCH                     Local SQLite/replication working directory
   CELLD_ESBUILD                   Override esbuild executable path
   CELLD_ACTIVATIONS               Concurrent cold activations
