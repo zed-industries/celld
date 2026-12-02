@@ -1,0 +1,8 @@
+{
+  "name": "incoming-redirect",
+  "main": "index.js",
+  "compatibility_date": "2025-10-11",
+  "services": [
+    { "binding": "TARGET", "service": "incoming-redirect", "entrypoint": "Target" }
+  ]
+}

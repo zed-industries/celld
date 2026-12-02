@@ -7,6 +7,8 @@ Self-hosted, distributed **Durable Objects**.
 > `ghcr.io/zed-industries/celld`.
 >
 > - Service binding `props` reach the target as `ctx.props`, as on Cloudflare.
+> - An incoming request's redirect mode is `manual`, as on Cloudflare, so a
+>   Worker that forwards it gets the redirect back.
 > - Staged activation: `celld deploy --no-activate`, `celld activate` and
 >   `celld discard` serve several scripts as one atomic generation (ported from
 >   [ryuzcorp/cello](https://github.com/ryuzcorp/cello)).

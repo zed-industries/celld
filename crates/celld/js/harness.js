@@ -1,4 +1,4 @@
-// Modified by Zed Industries: service binding props reach the target as ctx.props.
+// Modified by Zed Industries: service binding props reach the target as ctx.props; incoming requests do not follow redirects.
 // The DO object model and the Cloudflare-compatible runtime surface, run
 // once per isolate by `js.rs::install_harness` after the Web-API prelude.
 // Lived as a 4,000-line raw string inside js.rs until 2026-07-29; it is a
@@ -547,6 +547,9 @@ const __makeRequest = __celld.__makeRequest = (
   // In particular, no client-controlled header becomes a country or a colo;
   // the forwarded-authority trust flag does not establish geolocation trust.
   method, body, __headersJson: headersJson, signal, cf: {},
+  // As on Cloudflare, a Worker that forwards an incoming request with
+  // `fetch(request)` gets a redirect back instead of following it.
+  redirect: "manual",
   __celldIncomingSignal: incomingSignal,
 });
 const __fmt = (a) => a.map((x) => {
