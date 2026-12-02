@@ -1,0 +1,10 @@
+{
+  "name": "service-props",
+  "main": "index.js",
+  "compatibility_date": "2025-10-11",
+  "services": [
+    { "binding": "DEFAULT_WITH_PROPS", "service": "service-props", "props": { "caller": "default" } },
+    { "binding": "NAMED_WITH_PROPS", "service": "service-props", "entrypoint": "Named", "props": { "caller": "named" } },
+    { "binding": "WITHOUT_PROPS", "service": "service-props" }
+  ]
+}

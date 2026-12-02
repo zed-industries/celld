@@ -1,3 +1,4 @@
+// Modified by Zed Industries: service binding props reach the target as ctx.props.
 // Copyright 2026 Deno Land Inc. Apache-2.0 license.
 
 // The raw V8 adapter and its child modules remain outside the Actor execution
@@ -1875,6 +1876,17 @@ struct LoaderEnv {
     routes: Vec<LoaderEnvRoute>,
 }
 
+/// A service binding from a script's config: `env[binding]` calls `script`.
+#[derive(Clone, Debug)]
+pub struct ServiceBinding {
+    pub binding: String,
+    pub script: String,
+    /// The named entrypoint, else the default export.
+    pub entrypoint: Option<String>,
+    /// The JSON value the target sees as `ctx.props`, as on Cloudflare.
+    pub props: Option<serde_json::Value>,
+}
+
 pub struct WorkerConfig {
     src: String,
     /// The canonical module name for `src`. Dynamic Workers preserve the
@@ -1911,7 +1923,7 @@ pub struct WorkerConfig {
     compat: Compat,
     /// `[[services]]`: (binding name, target script, optional entrypoint).
     /// The target runs in this process; see [[service-bindings]].
-    services: Vec<(String, String, Option<String>)>,
+    services: Vec<ServiceBinding>,
     asset_binding: Option<String>,
     /// `env` names of the Worker Loader bindings, if this Worker can spawn
     /// dynamic isolates. A config can declare more than one loader, and each
@@ -2160,7 +2172,7 @@ impl WorkerConfig {
     }
 
     /// Declare the service bindings this Worker may call.
-    pub fn with_services(mut self, services: Vec<(String, String, Option<String>)>) -> Self {
+    pub fn with_services(mut self, services: Vec<ServiceBinding>) -> Self {
         self.services = services;
         self
     }

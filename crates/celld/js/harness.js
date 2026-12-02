@@ -1,3 +1,4 @@
+// Modified by Zed Industries: service binding props reach the target as ctx.props.
 // The DO object model and the Cloudflare-compatible runtime surface, run
 // once per isolate by `js.rs::install_harness` after the Web-API prelude.
 // Lived as a 4,000-line raw string inside js.rs until 2026-07-29; it is a
@@ -3523,6 +3524,14 @@ __celld.__makeLoader = () => {
   };
 };
 
+// A service binding from the script's config. Its `props` reach the target
+// as `ctx.props`, as on Cloudflare. Props travel with a named entrypoint, so
+// a binding to the default export names it.
+__celld.__makeConfiguredServiceBinding = (script, entrypoint, props) =>
+  props === undefined
+    ? __makeServiceBinding(script, entrypoint)
+    : __makeServiceBinding(
+      script, entrypoint ?? "default", __rpcOut(props, false));
 const __makeServiceBinding = __celld.__makeServiceBinding =
   (script, entrypoint = null, propsSc = undefined) => {
   const target = {

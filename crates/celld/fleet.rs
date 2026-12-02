@@ -1,3 +1,4 @@
+// Modified by Zed Industries: service binding props reach the target as ctx.props.
 // Copyright 2026 Deno Land Inc. Apache-2.0 license.
 
 // Fleet CLI and peer-diagnostic work executes outside the Actor execution
@@ -971,7 +972,7 @@ pub struct LoadedDeployment {
     /// declare, and each loader keeps a cache of its own loaded Workers.
     pub loader_bindings: Vec<String>,
     pub assets: Option<crate::assets::AssetResolver>,
-    pub services: Vec<(String, String, Option<String>)>,
+    pub services: Vec<crate::js::ServiceBinding>,
     /// `triggers.crons` from the manifest, driving the reserved cron cell.
     pub crons: Vec<String>,
     /// `containers` from the manifest: the classes whose cells supervise a
@@ -996,17 +997,18 @@ fn bindings<'a>(
         })
 }
 
-fn service_bindings(manifest: &Manifest) -> Vec<(String, String, Option<String>)> {
+fn service_bindings(manifest: &Manifest) -> Vec<crate::js::ServiceBinding> {
     bindings(manifest, "service")
         .filter_map(|binding| {
-            Some((
-                binding.get("name")?.as_str()?.to_string(),
-                binding.get("service")?.as_str()?.to_string(),
-                binding
+            Some(crate::js::ServiceBinding {
+                binding: binding.get("name")?.as_str()?.to_string(),
+                script: binding.get("service")?.as_str()?.to_string(),
+                entrypoint: binding
                     .get("entrypoint")
                     .and_then(serde_json::Value::as_str)
                     .map(str::to_string),
-            ))
+                props: binding.get("props").cloned(),
+            })
         })
         .collect()
 }

@@ -1,3 +1,4 @@
+// Modified by Zed Industries: service binding props reach the target as ctx.props.
 // Copyright 2026 Deno Land Inc. Apache-2.0 license.
 
 //! Isolate bootstrap: what a fresh context needs before user code runs.
@@ -657,14 +658,18 @@ pub(super) fn build_env(scope: &mut v8::PinScope, config: &WorkerConfig) -> Resu
                 binding.environment, binding.workflow
             ));
         }
-        for (binding, script, entrypoint) in services {
-            let entrypoint = match entrypoint {
+        for service in services {
+            let entrypoint = match &service.entrypoint {
                 Some(name) => format!("{name:?}"),
                 None => "null".to_string(),
             };
+            let props = match &service.props {
+                Some(props) => props.to_string(),
+                None => "undefined".to_string(),
+            };
             lines.push_str(&format!(
-                "e[{:?}] = __celld.__makeServiceBinding({:?}, {});\n",
-                binding, script, entrypoint
+                "e[{:?}] = __celld.__makeConfiguredServiceBinding({:?}, {}, {});\n",
+                service.binding, service.script, entrypoint, props
             ));
         }
         for (name, value) in vars {

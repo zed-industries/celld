@@ -1,3 +1,4 @@
+// Modified by Zed Industries: service binding props reach the target as ctx.props.
 // Copyright 2026 Deno Land Inc. Apache-2.0 license.
 
 // Deployment is an operator control-plane path outside the Actor execution
@@ -1454,6 +1455,11 @@ fn read_project(path: &Path, root: &Path, overrides: &VarOverrides) -> anyhow::R
         });
         if let Some(entrypoint) = entrypoint {
             encoded["entrypoint"] = json!(entrypoint);
+        }
+        match service.get("props") {
+            None => {}
+            Some(props @ Value::Object(_)) => encoded["props"] = props.clone(),
+            Some(_) => bail!("service binding {binding} `props` must be an object"),
         }
         bindings.push(encoded);
         service_count += 1;

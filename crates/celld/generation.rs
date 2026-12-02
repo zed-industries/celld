@@ -1,3 +1,4 @@
+// Modified by Zed Industries: service binding props reach the target as ctx.props.
 // Copyright 2026 Deno Land Inc. Apache-2.0 license.
 
 //! One application deployment as the running process holds it.
@@ -261,7 +262,7 @@ fn dependencies_of(loaded: &LoadedDeployment) -> VecDeque<Dependency> {
     loaded
         .services
         .iter()
-        .map(|(_, script, _)| Dependency::Service(script.clone()))
+        .map(|service| Dependency::Service(service.script.clone()))
         .chain(queues.into_iter().map(Dependency::Queue))
         .collect()
 }
