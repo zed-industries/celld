@@ -25,8 +25,24 @@ ARG TARGETARCH
 RUN rustup component add clippy
 # The ltx fault-injection oracle diffs databases with the sqlite3 CLI.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends sqlite3 && \
+    apt-get install -y --no-install-recommends sqlite3 curl ca-certificates && \
     rm -rf /var/lib/apt/lists/*
+# The deploy tests bundle fixtures through esbuild, as a Worker deploy does.
+# Pinned by version and by the npm tarballs' sha512. Test stage only: the
+# shipped image has no esbuild.
+ARG ESBUILD_VERSION=0.25.10
+ARG ESBUILD_SHA512_AMD64=4125fcd4a845a191b07a75723e86deae081d5b59eb4194af7d50c02145ebdd6a8b459199a9693f3f84fca7648ff9d7b64abe473dcbe385c273122ba52a09f1b4
+ARG ESBUILD_SHA512_ARM64=e65b8958de98281b1ac1de5ff62e3e73e81e622544c36d05556e71d2fd6410c58dabc51cb458c388c0130712ef9a61c0e1b7fb17a85345a260b60845afd8b389
+RUN case "${TARGETARCH}" in \
+      amd64) ESBUILD_PACKAGE=linux-x64 ESBUILD_SHA512="${ESBUILD_SHA512_AMD64}" ;; \
+      arm64) ESBUILD_PACKAGE=linux-arm64 ESBUILD_SHA512="${ESBUILD_SHA512_ARM64}" ;; \
+      *) echo "unsupported architecture ${TARGETARCH} for esbuild" >&2; exit 1 ;; \
+    esac && \
+    curl -fsSL -o /tmp/esbuild.tgz "https://registry.npmjs.org/@esbuild/${ESBUILD_PACKAGE}/-/${ESBUILD_PACKAGE}-${ESBUILD_VERSION}.tgz" && \
+    echo "${ESBUILD_SHA512}  /tmp/esbuild.tgz" | sha512sum -c - && \
+    tar -xzf /tmp/esbuild.tgz -C /tmp package/bin/esbuild && \
+    install -m 755 /tmp/package/bin/esbuild /usr/local/bin/esbuild && \
+    rm -rf /tmp/esbuild.tgz /tmp/package
 RUN --mount=type=cache,id=celld-cargo-registry,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=celld-cargo-git,target=/usr/local/cargo/git,sharing=locked \
     --mount=type=cache,id=celld-target-${TARGETARCH},target=/src/target,sharing=locked \

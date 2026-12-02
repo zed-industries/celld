@@ -2,6 +2,17 @@
 
 Self-hosted, distributed **Durable Objects**.
 
+> **This is Zed Industries' fork of [denoland/celld](https://github.com/denoland/celld).**
+> It is upstream `v0.6.3` plus the patches below, and publishes images to
+> `ghcr.io/zed-industries/celld`.
+>
+> - Service binding `props` reach the target as `ctx.props`, as on Cloudflare.
+> - Staged activation: `celld deploy --no-activate`, `celld activate` and
+>   `celld discard` serve several scripts as one atomic generation (ported from
+>   [ryuzcorp/cello](https://github.com/ryuzcorp/cello)).
+> - A node keeps its node-session id across restarts on the same data
+>   directory (ported from ryuzcorp/cello; upstream issue #249).
+
 celld is an open-source daemon that runs a Cloudflare Workers application
 on your own machines: Workers, Durable Objects, KV, Queues, D1, R2,
 Workflows, Cron Triggers, and static assets, deployed from the
@@ -90,7 +101,7 @@ The release image contains the `celld` binary and is published for Linux
 x86-64 and ARM64:
 
 ```sh
-docker run --rm ghcr.io/denoland/celld --version
+docker run --rm ghcr.io/zed-industries/celld --version
 ```
 
 Persist the runtime's local state and pass the standard AWS credential
@@ -104,7 +115,7 @@ docker run --rm --network host \
   -e AWS_SESSION_TOKEN \
   -e CELLD_WATCH=/var/lib/celld/state \
   -v celld-state:/var/lib/celld \
-  ghcr.io/denoland/celld \
+  ghcr.io/zed-industries/celld \
   --bucket s3://my-cells-bucket \
   --endpoint https://ACCOUNT.r2.cloudflarestorage.com \
   --region auto \
