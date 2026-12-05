@@ -9,6 +9,9 @@ Self-hosted, distributed **Durable Objects**.
 > - Service binding `props` reach the target as `ctx.props`, as on Cloudflare.
 > - An incoming request's redirect mode is `manual`, as on Cloudflare, so a
 >   Worker that forwards it gets the redirect back.
+> - Durable Object storage `list()` reads its options by property access, as on
+>   Cloudflare, so options passed as a class with getters, as wasm-bindgen
+>   generates for Rust structs, apply.
 > - Staged activation: `celld deploy --no-activate`, `celld activate` and
 >   `celld discard` serve several scripts as one atomic generation (ported from
 >   [ryuzcorp/cello](https://github.com/ryuzcorp/cello)).
