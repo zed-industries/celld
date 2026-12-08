@@ -17,6 +17,8 @@ Self-hosted, distributed **Durable Objects**.
 >   [ryuzcorp/cello](https://github.com/ryuzcorp/cello)).
 > - A node keeps its node-session id across restarts on the same data
 >   directory (ported from ryuzcorp/cello; upstream issue #249).
+> - Operator-approved file-backed Worker secret bindings keep secret values
+>   out of fleet deployment metadata.
 
 celld is an open-source daemon that runs a Cloudflare Workers application
 on your own machines: Workers, Durable Objects, KV, Queues, D1, R2,
