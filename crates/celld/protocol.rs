@@ -75,6 +75,7 @@ pub const SUPPORTED_DEPLOYMENT_FEATURES: &[&str] = &[
     FEATURE_WASM_V1,
     FEATURE_WORKFLOWS_V1,
     FEATURE_PYTHON_WORKERS_V1,
+    FEATURE_HOST_SECRETS_V1,
 ];
 
 pub const FEATURE_ASSETS_V1: &str = "assets-v1";
@@ -108,6 +109,9 @@ pub const FEATURE_PYTHON_WORKERS_V1: &str = "python-workers-v1";
 /// the binding, and fail only when the application first calls `create()` —
 /// in production, with an error that blames the application.
 pub const FEATURE_WORKFLOWS_V1: &str = "workflows-v1";
+
+/// A deployment with a node-authorized secret binding.
+pub const FEATURE_HOST_SECRETS_V1: &str = "host-secrets-v1";
 
 /// A deployment with `kv_namespaces` bindings. Gated for the same reason
 /// workflows are, and not for D1's reason: a build without KV would load the

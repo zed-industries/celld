@@ -14,6 +14,7 @@ use crate::deploy;
 use crate::js::{ModuleSource, WorkerConfigOptions};
 use crate::ownership_store::NodeLeaseWire;
 use crate::protocol::{DeployPointer, Manifest, ModuleKind, Rollout};
+use crate::secret_bindings;
 use anyhow::{bail, Context};
 use std::borrow::Cow;
 
@@ -1098,7 +1099,12 @@ async fn load_worker_at_pointer(
         .filter_map(|binding| binding.get("name")?.as_str().map(str::to_string))
         .collect();
     let services = service_bindings(&manifest);
-    let vars = worker_vars(&manifest);
+    let secret_requests = secret_bindings::requested(&manifest.raw_metadata)?;
+    let mut vars = worker_vars(&manifest);
+    vars.extend(secret_bindings::resolve(
+        &manifest.script_name,
+        &secret_requests,
+    )?);
     let compat = crate::worker_compat(&manifest.raw_metadata);
     let assets = match &manifest.assets {
         Some(reference) => Some(

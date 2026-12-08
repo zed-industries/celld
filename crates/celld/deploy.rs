@@ -19,10 +19,11 @@ use crate::protocol::{
     asset_blob_key, AssetConfig, AssetEntry, AssetIndex, AssetManifestRef, ComponentRef,
     DeployPointer, Manifest, ModuleKind, ModuleRef, QueueConsumerAttachment, QueueConsumerConfig,
     QueueConsumerDeployment, Rollout, RunWorkerFirst, FEATURE_ASSETS_V1, FEATURE_CONTAINERS_V1,
-    FEATURE_CRON_V1, FEATURE_D1_V1, FEATURE_KV_V1, FEATURE_PYTHON_WORKERS_V1, FEATURE_QUEUES_V1,
-    FEATURE_R2_V1, FEATURE_SQLITE_VEC_V1, FEATURE_WASM_V1, FEATURE_WORKFLOWS_V1,
-    QUEUE_CONSUMER_ATTACHMENT_SCHEMA_VERSION,
+    FEATURE_CRON_V1, FEATURE_D1_V1, FEATURE_HOST_SECRETS_V1, FEATURE_KV_V1,
+    FEATURE_PYTHON_WORKERS_V1, FEATURE_QUEUES_V1, FEATURE_R2_V1, FEATURE_SQLITE_VEC_V1,
+    FEATURE_WASM_V1, FEATURE_WORKFLOWS_V1, QUEUE_CONSUMER_ATTACHMENT_SCHEMA_VERSION,
 };
+use crate::secret_bindings::SecretBinding;
 use anyhow::{anyhow, bail, Context};
 use flate2::write::GzEncoder;
 use flate2::Compression;
@@ -52,6 +53,7 @@ const SUPPORTED_KEYS: &[&str] = &[
     "services",
     "triggers",
     "vars",
+    "secrets",
     "d1_databases",
     "kv_namespaces",
     "queues",
@@ -692,6 +694,13 @@ impl Built {
                         format!("env.{name} (Text)"),
                         "Environment Variable".to_string(),
                     )),
+                    Some("host_secret") => {
+                        let version = binding.get("version").and_then(Value::as_str)?;
+                        Some((
+                            format!("env.{name} (Secret)"),
+                            format!("Node-provided version {version}"),
+                        ))
+                    }
                     _ => None,
                 }
             })
@@ -821,6 +830,13 @@ pub fn build(options: &Options) -> anyhow::Result<Built> {
         .is_some_and(|flags| flags.iter().any(|flag| flag.as_str() == Some("sqlite_vec")));
     let uses_d1 = project.do_classes.iter().any(|class| class == D1_CLASS);
     let python_runtime = project.python.is_some();
+    let uses_host_secrets = project.metadata["bindings"]
+        .as_array()
+        .is_some_and(|bindings| {
+            bindings
+                .iter()
+                .any(|binding| binding["type"] == "host_secret")
+        });
     let manifest = Manifest {
         schema_version: if asset_reference.is_some() { 2 } else { 1 },
         version: version.clone(),
@@ -879,6 +895,9 @@ pub fn build(options: &Options) -> anyhow::Result<Built> {
             }
             if python_runtime {
                 features.push(FEATURE_PYTHON_WORKERS_V1.to_string());
+            }
+            if uses_host_secrets {
+                features.push(FEATURE_HOST_SECRETS_V1.to_string());
             }
             features
         },
@@ -3309,11 +3328,35 @@ fn read_project(path: &Path, root: &Path, overrides: &VarOverrides) -> anyhow::R
             "text": value,
         }));
     }
+    let secrets = match object.get("secrets") {
+        None => &[][..],
+        Some(Value::Array(secrets)) => secrets.as_slice(),
+        Some(_) => bail!("config `secrets` must be an array"),
+    };
+    for value in secrets {
+        let secret: SecretBinding =
+            serde_json::from_value(value.clone()).context("invalid secrets entry")?;
+        if !valid_binding(&secret.name) {
+            bail!("invalid secret binding name: {:?}", secret.name);
+        }
+        if secret.version.trim().is_empty() || secret.version.len() > 256 {
+            bail!(
+                "secret binding {:?} needs a nonempty version of at most 256 bytes",
+                secret.name
+            );
+        }
+        bindings.push(json!({
+            "type": "host_secret",
+            "name": secret.name,
+            "version": secret.version,
+        }));
+    }
     if main.is_none()
         && (!do_classes.is_empty()
             || !sqlite_classes.is_empty()
             || service_count > 0
             || declared_vars
+            || !secrets.is_empty()
             || !r2_binding_names.is_empty()
             || !worker_loaders.is_empty())
     {
@@ -4411,6 +4454,9 @@ fn strip_jsonc(source: &str) -> String {
     }
     out
 }
+
+#[cfg(test)]
+mod secret_tests;
 
 #[cfg(all(test, celld_internal_tests))]
 mod deploy_contract {

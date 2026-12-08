@@ -243,6 +243,49 @@ Wrangler configuration key stops the deploy. See
 A node verifies the SHA-256 digest of each module before it builds a
 deployment.
 
+### Bind mounted secrets
+
+`vars` are stored as plaintext in the fleet deployment. For a secret, put a
+reference in the Worker config instead. This `secrets` key is specific to
+celld, not a Wrangler secret declaration:
+
+```json
+{
+  "secrets": [{ "name": "GITHUB_CLIENT_SECRET", "version": "7" }]
+}
+```
+
+The deployment stores only the binding name and version. On **each node**,
+set `CELLD_SECRET_BINDINGS_FILE` to an operator-controlled JSON file:
+
+```json
+{
+  "tenant-cloud": {
+    "GITHUB_CLIENT_SECRET": {
+      "version": "7",
+      "path": "/run/tenant-secrets/github-client-secret"
+    }
+  }
+}
+```
+
+The outer key is the Worker's `name`. The path must be absolute and point to
+a UTF-8 file mounted in the celld container; for example, GKE can mount a
+pinned Secret Manager version through its CSI add-on. Keep the mapping in
+trusted node configuration, **not** in the fleet bucket. Celld reads the
+file when it loads the deployment and gives the Worker a string-valued
+`env.GITHUB_CLIENT_SECRET`. It rejects a binding absent from that Worker's
+allowlist, a version mismatch, or an unreadable file rather than starting
+that deployment. An existing generation keeps serving on a running node if
+reload fails, but a restarted node cannot load the bad deployment.
+
+The version in this mapping is an operator assertion: mount that exact
+immutable version, and check every node before advancing the fleet pointer.
+Celld does not independently query Secret Manager or coordinate an atomic
+rollout across nodes. Changing a mounted file requires `/reload` or a new
+deployment to reach already-running Workers. Do not put the same secret in
+`vars`: those values still go into the bucket.
+
 A running node does not restart for a new deployment. Each node reads
 `deploy/current.json` every `CELLD_DEPLOY_POLL_S` seconds (default 30) and
 adopts a new deployment in place. `POST /reload` on the internal listener

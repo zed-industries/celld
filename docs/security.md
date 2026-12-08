@@ -152,6 +152,13 @@ secret. A holder of the bucket credentials controls the fleet. Give each
 credential access to one fleet bucket only, and rotate it after a suspected
 disclosure.
 
+Worker `vars` in a deployment are stored in this bucket as plaintext.
+Use [node-authorized mounted secret bindings](README.md#bind-mounted-secrets)
+when bucket readers must not receive secret values. A bucket writer can
+still deploy code under any script name and use secrets explicitly authorized
+for that script by the node operator; do not treat the binding map as isolation
+from a malicious deployment publisher.
+
 ## Cell ownership
 
 Each cell is a SQLite database with one writer. An ownership epoch fences each
