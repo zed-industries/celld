@@ -526,7 +526,9 @@ fn allowed_sql_pragma(name: &str, value: Option<&str>) -> bool {
         // and must not run concurrently with an active one — and
         // `write_position` is called from egress paths that can overlap a
         // cursor.
-        "data_version" | "table_list" | "schema_version" => value.is_none(),
+        "data_version" | "schema_version" => value.is_none(),
+        // The table-valued form accepts a name; both forms only inspect the schema.
+        "table_list" => true,
         "case_sensitive_like"
         | "foreign_keys"
         | "defer_foreign_keys"
@@ -542,6 +544,30 @@ fn allowed_sql_pragma(name: &str, value: Option<&str>) -> bool {
         }
         "optimize" => value.is_none_or(valid_sql_i32),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod pragma_tests {
+    use super::*;
+
+    #[test]
+    fn bound_table_list_query_reads_an_application_table() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute("CREATE TABLE histories (id INTEGER)", [])
+            .unwrap();
+        connection.authorizer(Some(authorize_sql));
+
+        let rows = as_user_sql(|| {
+            let mut statement =
+                connection.prepare("SELECT 1 FROM pragma_table_list(?) WHERE type = 'table'")?;
+            let rows = statement
+                .query_map(["histories"], |row| row.get::<_, i64>(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok::<_, rusqlite::Error>(rows)
+        });
+        assert_eq!(rows.unwrap(), vec![1]);
     }
 }
 
